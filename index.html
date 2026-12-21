@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>PremiereSubtitle</title>
+
+    <style>
+        html, body {
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            overflow: hidden;
+        }
+
+        #status {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: lime;
+            background: rgba(0, 0, 0, 0.65);
+            padding: 10px;
+            font-size: 24px;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+
+        #subtitle-container {
+            position: absolute;
+            bottom: 6%;
+            left: 5%;
+            width: 90%;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        #subtitle-en {
+            color: white;
+            font-size: 44px;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            white-space: pre-wrap;
+            text-shadow:
+                -2px -2px 2px black,
+                 2px -2px 2px black,
+                -2px  2px 2px black,
+                 2px  2px 2px black;
+            margin-bottom: 12px;
+        }
+
+        #subtitle-ko {
+            color: #FFFFAA;
+            font-size: 42px;
+            font-family: sans-serif;
+            font-weight: bold;
+            white-space: pre-wrap;
+            text-shadow:
+                -2px -2px 2px black,
+                 2px -2px 2px black,
+                -2px  2px 2px black,
+                 2px  2px 2px black;
+        }
+
+        #subtitle-en,
+        #subtitle-ko {
+            width: fit-content;
+            max-width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+            box-sizing: border-box;
+            border-radius: 4px;
+            padding: 0 8px;
+        }
+    
+        #movie-menu { display:none; position:absolute; z-index:10; top:10%; left:18%; width:64%; box-sizing:border-box; padding:30px; background:rgba(15,20,29,.96); color:white; border-radius:16px; font-family:Arial,sans-serif; font-size:28px; }
+        #movie-menu h1 { font-size:40px; margin:0 0 20px; }
+        #movie-message, #movie-count, #movie-help { color:#b9c8dc; font-size:24px; margin:14px 0; }
+        .movie-row { padding:15px 20px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:8px; }
+        .movie-row.selected { background:#345b91; }
+    </style>
+</head>
+
+<body>
+
+    <div id="status">
+        PremiereSubtitle - Initializing...
+    </div>
+
+    <div id="subtitle-container">
+        <div id="subtitle-en"></div>
+        <div id="subtitle-ko"></div>
+    </div>
+
+    <div id="movie-menu">
+        <h1>PremiereSubtitle</h1>
+        <div id="movie-message"></div>
+        <div id="movie-list"></div>
+        <div id="movie-count"></div>
+        <div id="movie-help">▲ ▼ Move &nbsp; OK Select &nbsp; RETURN Back</div>
+    </div>
+    <script src="main.js"></script>
+
+</body>
+</html>

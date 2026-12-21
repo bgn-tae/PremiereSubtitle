@@ -12,6 +12,34 @@ Watch physical discs without ripping or re-encoding the movie. The app displays 
 
 During testing, the player reported 4K/24p HDR (PQ), BT.2020 and DTS-HD Master Audio output with the app running. This is not an independent measurement of display quality or a guarantee for other devices or audio formats.
 
+## Why I Built This
+
+I enjoy collecting and watching physical Blu-ray and 4K UHD Blu-ray discs. However, many titles do not provide Korean subtitles, and most Blu-ray players do not support displaying two subtitle languages simultaneously.
+
+I wanted to enjoy movies with both English and Korean subtitles for language learning without sacrificing the original 4K HDR video and lossless audio.
+
+Instead of ripping discs, re-encoding movies, or purchasing additional media playback hardware, I developed a native Tizen web application for my Samsung The Premiere 9 ultra-short-throw projector.
+
+PremiereSubtitle displays external subtitles directly over the HDMI video and automatically synchronizes them with the Panasonic Blu-ray player's playback time.
+
+Once installed, the application can be operated entirely with the projector's remote control. No PC or external media server is required during playback.
+
+I hope this project helps other Blu-ray collectors, home theater enthusiasts, and language learners who have similar needs.
+
+## Screenshots
+
+### Dual-language subtitles during Blu-ray playback
+
+![Dual-language subtitles](screenshots/dual-subtitles.jpg)
+
+### Customizable subtitle settings
+
+![Subtitle settings](screenshots/settings-menu.jpg)
+
+### USB movie library
+
+![Movie library](screenshots/movie-library.jpg)
+
 ## Features
 
 - English, Korean, dual-language or hidden subtitles
@@ -87,3 +115,13 @@ The app queries the Panasonic local HTTP remote endpoint using `cCMD_PST.x=0` an
 ## License
 
 See the license selected by the repository owner. Third-party tools and trademarks remain subject to their respective terms.
+
+## Feedback and Contributions
+
+This project was developed and tested on my personal home theater setup.
+
+If you successfully run PremiereSubtitle on another Samsung TV, projector, or Panasonic Blu-ray player, please share your device model and firmware version through GitHub Issues.
+
+Bug reports, compatibility reports, feature suggestions, and contributions are welcome.
+
+If you find this project useful, consider giving it a star!

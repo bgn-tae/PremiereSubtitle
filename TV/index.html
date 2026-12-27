@@ -1,0 +1,21 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>Premiere Subtitle</title>
+<style>
+body{margin:0;background:transparent;color:white;font:1.55vw sans-serif;overflow:hidden}
+#panel{position:absolute;left:14%;right:14%;top:4%;background:rgba(8,18,32,.96);padding:2.4vw 3vw;border-radius:1vw}
+header,footer{font-size:1.2vw;color:#93e7d3;letter-spacing:.05em}
+h1{font-size:2.5vw;margin:1.2vw 0 .5vw}
+#msg{white-space:pre-line;line-height:1.45;color:#ccd9e7;margin-bottom:1vw;overflow-wrap:anywhere}
+.row,input{display:block;box-sizing:border-box;width:100%;font:inherit;border:0;color:white;background:#192e44;padding:.6vw 1.1vw;margin:.35vw 0;border-radius:.45vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+input{background:#30445a}
+.on{background:#93e7d3;color:#071723}
+#msg canvas{display:block;width:19vw;height:19vw;margin:.8vw auto 0;image-rendering:pixelated}
+footer{margin-top:1.2vw}
+#sub{position:absolute;z-index:1;bottom:6%;width:96%;left:2%;text-align:center;font:bold 2.6vw/1.24 sans-serif;white-space:pre-line;text-shadow:0 0 5px black,2px 2px 4px black,-2px -2px 4px black;-webkit-text-stroke:.027em black}
+#sub div{width:fit-content;max-width:100%;box-sizing:border-box;margin:0 auto;padding:.04em .4em;border-radius:.15em}
+#subtitle-en{color:#fff2ae;font-size:.85em}
+#status{position:absolute;top:1%;left:1%;background:#000b;font-size:1vw;white-space:pre-line}
+</style></head><body>
+<div id="sub"><div id="subtitle-en"></div><div id="subtitle-ko"></div></div>
+<div id="status"></div>
+<section id="panel"><header>PREMIERE SUBTITLE　 /　 UB420</header><h1>메인 메뉴</h1><div id="msg">시작 중…</div><div id="rows"></div><footer>▲ ▼ 이동　 OK 선택　 RETURN 뒤로</footer></section>
+<script src="local.js"></script><script src="lang.js"></script><script src="player.js"></script><script src="library.js"></script></body></html>

@@ -1,0 +1,13 @@
+TV/local.js
+TV/Debug/
+TV/Release/
+TV/.tizen-rds/
+TV/.vscode/
+TV/Subtitles/
+*.wgt
+*.srt
+*.p12
+*.bak
+.env*
+.dev.vars
+README.txt

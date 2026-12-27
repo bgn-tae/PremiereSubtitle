@@ -1,16 +1,36 @@
-# PremiereSubtitle
+# Premiere Subtitle
 
-Dual-language SRT subtitle overlay for HDMI Blu-ray playback on Samsung Tizen devices, with automatic synchronization for Panasonic Blu-ray players.
+**English** | [한국어](README.ko.md)
 
-Watch physical discs without ripping or re-encoding the movie. The app displays external English and Korean subtitles over the HDMI video using the Tizen TV window API.
+A Tizen app for Samsung projectors and TVs that shows **Korean and English subtitles together** over Blu-ray movies played on a Panasonic UB420.
+It reads the playback time from the player, so subtitles stay in sync when you pause or skip chapters.
 
-## Tested hardware
+![Subtitles over a video](docs/en/overlay.png)
 
-- Samsung The Premiere 9 (SP-LSTP9AFX)
-- Panasonic DP-UB420 Blu-ray player
-- Developer-mode installation using Samsung TV signing certificates
+| Main menu | Playback menu |
+|---|---|
+| ![Main menu](docs/en/home.png) | ![Playback menu](docs/en/play.png) |
 
-During testing, the player reported 4K/24p HDR (PQ), BT.2020 and DTS-HD Master Audio output with the app running. This is not an independent measurement of display quality or a guarantee for other devices or audio formats.
+<sub>Sample screens. The background and dialogue are placeholders.</sub>
+
+<details>
+<summary>See a photo of the real projector screen</summary>
+
+![Main menu on a projector, in Korean](docs/photo-menu.jpg)
+
+<sub>Version 1.10 with Korean menus. Taken in a dark room, so colors may look different.</sub>
+
+</details>
+
+## Features
+
+- Korean, English, or both subtitles at once
+- Menus in Korean or English
+- Adjustable subtitle size, position, background color and opacity
+- Sync offset and subtitle language remembered for each movie
+- Copy SRT files from USB to the device, and back them up to USB
+- (Optional) Search and download subtitles online
+- (Optional) Translate English subtitles into Korean
 
 ## Why I Built This
 
@@ -22,99 +42,222 @@ Instead of ripping discs, re-encoding movies, or purchasing additional media pla
 
 PremiereSubtitle displays external subtitles directly over the HDMI video and automatically synchronizes them with the Panasonic Blu-ray player's playback time.
 
-Once installed, the application can be operated entirely with the projector's remote control. No PC or external media server is required during playback.
+Once installed, everything is controlled with the projector's remote. No PC or media server is needed during playback. Online search and translation are optional and use your own Cloudflare Worker.
 
 I hope this project helps other Blu-ray collectors, home theater enthusiasts, and language learners who have similar needs.
 
-## Screenshots
+## How it works
 
-### Dual-language subtitles during Blu-ray playback
+```mermaid
+flowchart LR
+  P["UB420 player"] -- "HDMI video" --> T["App on projector/TV"]
+  P -- "Playback time (LAN)" --> T
+  U["USB subtitles"] --> T
+  T -. "Optional" .-> W["Your Cloudflare Worker"]
+  W -.-> O["OpenSubtitles"]
+  W -.-> A["OpenAI translation"]
+```
 
-![Dual-language subtitles](screenshots/dual-subtitles.jpg)
+Online search and translation go through **a Cloudflare Worker that you create yourself**, so API keys are never stored on the TV.
+If you don't need these features, skip step 3 completely.
 
-### Customizable subtitle settings
+## What you need
 
-![Subtitle settings](screenshots/settings-menu.jpg)
+| Item | Notes |
+|---|---|
+| Samsung projector or TV | Tizen 5.5 or later. Tested only on the Samsung The Premiere 9 (SP-LSTP9AFX, Tizen 5.5). |
+| Panasonic DP-UB420 | Connected by HDMI and on the same router as the projector/TV. Other models are untested. |
+| PC | Only for building and installing the app. |
+| [VS Code](https://code.visualstudio.com/) | Install Samsung's **Tizen** extension from the Extensions view. |
+| Samsung account | Needed to create a signing certificate. |
+| Cloudflare and OpenSubtitles accounts | Only for online search. |
+| OpenAI API key | Only for translation. **You pay for what you use.** |
 
-### USB movie library
+---
 
-![Movie library](screenshots/movie-library.jpg)
+## Step 1. Download and add your settings
 
-## Features
+1. Click **Code → Download ZIP** at the top of this page and unzip it.
+2. In the `TV` folder, copy `local.example.js` and name the copy **`local.js`**.
+3. Open `local.js` and change the values.
 
-- English, Korean, dual-language or hidden subtitles
-- Automatic playback-time synchronization and manual clock mode
-- USB movie library with per-movie timing offsets
-- Adjustable font sizes, colors, vertical position, spacing, outline and background opacity
-- Persistent settings, player IP configuration and connection notices
-- Remote-control navigation
+```js
+window.PL_LOCAL={relay:'https://your-worker.your-account.workers.dev',playerIp:'192.168.0.10'};
+```
 
-## Installation
+| Setting | Value |
+|---|---|
+| `playerIp` | The UB420's IP address. Look in the player's network settings or your router's device list. |
+| `relay` | The Worker address from step 3. Use `''` if you don't want online features. Do not end it with `/`. |
 
-1. Install the Tizen development tools with the Samsung TV web app SDK and Samsung certificate support. The development project used TV SDK 10.0.
-2. Enable developer mode on your Samsung device and configure the development PC's IP address. Connect the PC and device to the same trusted local network.
-3. Create your own Samsung TV signing profile, including the target device's DUID where required. No signing credentials are distributed here.
-4. Clone or download this repository. Open the project in your Tizen development environment, build, sign and install it on your device. Keep the existing application/package IDs for updates to the same installation, or use your own matching IDs for a separate installation.
+> [!TIP]
+> Reserve the UB420's IP address in your router (DHCP reservation) so the connection doesn't break later.
 
-Example using the Tizen VS Code extension CLI (`tz` and `sdb` must be available; otherwise use their full paths):
+> [!WARNING]
+> Never put API keys or your connection code in `local.js`.
+
+## Step 2. Build and install
+
+### Turn on developer mode
+
+1. On the projector/TV, open **Apps** and enter `12345` with the remote. If it has no number buttons, use the on-screen number pad.
+2. Turn on **Developer mode** and enter **your PC's IP address**.
+3. Turn the device fully off and on again.
+
+### Create a certificate
+
+1. In VS Code, open the **`TV` folder**, not the whole repository. It is the folder that contains `config.xml`.
+2. In the Tizen extension's device manager, add the projector/TV by its IP address and connect.
+3. In the certificate manager, create a **Samsung** certificate. It must include your device's unique ID (DUID).
+
+> [!NOTE]
+> This app was developed with a **Partner** level certificate. Public level has not been tested.
+> **Keep the certificate files and password.** You may need the same certificate to update the app later.
+
+### Install
+
+Press `Ctrl+Shift+P` and run the Tizen extension's **Build Project**, then **Run Project**. Names may differ slightly between versions.
+
+> [!WARNING]
+> **Run Project deletes the existing app and installs it again.** Stored subtitles, sync offsets, subtitle style and connection settings can be lost.
+> Before updating, use **Back up to USB** in the app, then restore with **Copy from USB**. You also need to connect your phone again.
+
+If the **Main menu** appears, it worked. USB subtitles are ready to use at this point.
+
+## Step 3. Connect online features (optional)
+
+### Create the Worker
+
+Use the [Cloudflare dashboard](https://dash.cloudflare.com/). Menu names may change over time.
+
+1. Under **Workers & Pages**, create a Worker.
+2. Open **Edit code**, delete the default code, paste all of [`worker.mjs`](worker.mjs), and click **Deploy**.
+3. Under **Storage & databases → Workers KV**, create a namespace with any name.
+4. In your Worker, go to **Bindings → Add binding → KV namespace** and select that namespace. The variable name must be **`PAIR`**.
+5. In your Worker, go to **Settings → Variables and Secrets**, add the values below as **Secrets**, and deploy.
+
+| Name | Needed for | Value |
+|---|---|---|
+| `TV_TOKEN` | Always | A connection code you make up: 32 or more letters and digits |
+| `OS_KEY` | Subtitle search | An API key from [OpenSubtitles](https://www.opensubtitles.com/en/consumers) |
+| `OS_AGENT` | Optional | The app name and version registered with OpenSubtitles, e.g. `MyApp v1.0` |
+| `OPENAI_API_KEY` | Translation | An [OpenAI](https://platform.openai.com/api-keys) API key |
+
+You can generate a `TV_TOKEN` in PowerShell with the command below. Cloudflare will not show it again, so keep it in a password manager.
 
 ```powershell
-sdb connect <TV_IP>:26101
-tz build . --sign-profile=<YOUR_PROFILE> --build-type=Debug
-tz pack .
-tz install . --package-path="Debug\PremiereSubtitle.wgt" --serial="<TV_IP>:26101"
-tz run . --serial="<TV_IP>:26101"
+[guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
 ```
 
-Replace placeholders with your own values. Tool versions and device requirements may differ.
+**Check:** open `https://your-worker-address/pair` in a browser. If you see "Connect Premiere Subtitle", the code is deployed.
 
-## Prepare subtitles
+6. Put the Worker address in `relay` in `TV/local.js` and repeat **Install** from step 2.
 
-Create a `Subtitles` directory at the root of a USB drive. Use matching base names and UTF-8 SRT files for both languages:
+### Connect with your phone
+
+You don't have to type the long connection code with the remote.
+
+1. In the app, choose **Connection settings → Connect with your phone** to show a QR code.
+2. Scan it with your phone, paste your `TV_TOKEN` into the page and approve.
+3. When your phone says "Approved", press **OK** on the remote within 5 minutes.
+
+> [!WARNING]
+> Approving gives your connection code to the device showing the QR code. **Only approve a QR code on your own screen.**
+
+---
+
+## Using the app
+
+To change the menu language, choose **언어 / Language** in the main menu.
+
+### Add subtitles
+
+**From USB:** create a `Subtitles` folder at the top of the drive, put your SRT files in it, and choose **Copy from USB**. You can remove the drive afterwards.
 
 ```text
-Subtitles/
-  Example Movie.en.srt
-  Example Movie.ko.srt
+USB
+└─ Subtitles
+   ├─ Movie.ko.srt   ← Korean
+   └─ Movie.en.srt   ← English (same name = one movie)
 ```
 
-Both files are required even if only one language is displayed. Supply your own lawfully obtained subtitles; none are bundled.
+- Files must be UTF-8 and 5 MB or less. Subfolders are not searched.
+- If the name has no `.ko` or `.en`, the app asks for the language.
 
-## Usage
+**Online:** choose **Search subtitles online** and enter the original English title and release year. Downloads are stored on the device and work offline from then on.
 
-1. Connect the Blu-ray player via HDMI and enable its network remote-control functionality if necessary.
-2. Connect the USB drive to the Samsung device and launch PremiereSubtitle.
-3. Select a movie with matching subtitle files.
-4. Press OK to open settings, select **Blu-ray IP**, and enter the player's actual local IPv4 address. The bundled `192.168.1.100` is only an example.
-5. Play the disc. Adjust the offset if the subtitles are early or late. A positive offset advances subtitles.
+### Watch a movie
 
-| Remote key | During playback |
-| --- | --- |
-| OK | Open settings |
-| Left / Right | Offset -0.1 / +0.1 seconds |
-| Up / Down | Offset +1 / -1 seconds |
-| RETURN | Movie selection |
-| Play/Pause | Toggle manual clock in manual mode |
-| Red / Green / Yellow (if supported) | Cycle languages / reset offset / debug status |
+1. Start the movie on the UB420.
+2. In **Choose subtitles**, select the movie, then **Show subtitles in sync with the movie**.
 
-In settings, use Up/Down to navigate, Left/Right to adjust, OK to select and RETURN to close. Use Exit PremiereSubtitle to exit the app.
+| Remote | While watching |
+|---|---|
+| ◀ ▶ | Subtitles 0.1 s later / earlier |
+| ▲ ▼ | Subtitles 1 s earlier / later |
+| OK or RETURN | Playback menu (sync offset, language, style, main menu) |
 
-## How synchronization works
+### Change the subtitle style
 
-The app queries the Panasonic local HTTP remote endpoint using `cCMD_PST.x=0` and the `MEI-LAN-REMOTE-CALL` user agent. It polls approximately once per second after each response and interpolates playback time between responses. It does not issue disc seek or repeat commands.
+Choose **Subtitle style** in the main or playback menu. Adjust with ◀ ▶ while watching the sample. Changes are saved right away and apply to all movies.
 
-## Limitations and security
+![Subtitle style menu](docs/en/look.png)
 
-- Other Samsung and Panasonic models are untested. HDMI overlay and signing privileges may vary by device and firmware.
-- Long-duration stability, all HDR/audio formats, and all playback states have not been exhaustively tested.
-- SRT only; subtitles must match the disc edition. No automatic subtitle download or translation.
-- The app uses local HTTP and a broad Tizen network access declaration to support configurable player IPs. Use only on a trusted local network; do not expose the player endpoint to the internet.
-- A lost HDMI signal may hide connection notices until video returns.
-- This is an independent project, not affiliated with Samsung or Panasonic.
+### Translate
 
-## License
+Open a movie that only has English subtitles and choose **Translate English → Korean**. You can stop and resume. The subtitle text is sent through your Worker to OpenAI, and you are charged for it.
 
-See the license selected by the repository owner. Third-party tools and trademarks remain subject to their respective terms.
+### Back up and restore
+
+- **Back up:** **Back up to USB** saves SRT files to a `PremiereBackup` folder. Existing files are never overwritten.
+- **Restore:** choose the `PremiereBackup` folder in **Copy from USB**.
+- Sync offsets, subtitle style and connection settings are not included.
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| Stays on "Waiting for UB420" | Is the player on, on the same router, and is the IP address right? You can also change it in **Connection settings → Enter manually**. If the player has a setting that allows remote control over the network, turn it on. |
+| No picture | The app opens the first HDMI source it finds. Unplug other HDMI devices and restart the app. |
+| Installation fails | Check the PC address entered in developer mode and the DUID in your certificate. |
+| Subtitles are off by a constant amount | Adjust with the arrow keys. The offset is saved for that movie. |
+| Subtitles drift more and more | They were made for a different edition or frame rate. Try another file. |
+| "Convert this file to UTF-8" | Open the SRT in Notepad and use **Save as → Encoding: UTF-8**. |
+| "Wrong connection code" | The code does not match the Worker's `TV_TOKEN`. |
+| "Bind a KV namespace named PAIR" | The KV binding is missing or has another name. Also check that you deployed after changing it. |
+| "opensubtitles.com HTTP 401 / 403" | `OS_KEY` is wrong or not allowed. |
+| "opensubtitles.com HTTP 429" | Too many requests. Wait and try again. |
+| "No match" | Check the original English title and year, and leave the edition empty. |
+
+## Good to know
+
+- The UB420 does not report movie titles, so you choose the subtitles yourself.
+- Deleting the app can also delete stored subtitles. Back up to USB first.
+- The connection code is stored unencrypted on the device. If it may have leaked, change `TV_TOKEN` and connect again.
+- Only use subtitles you have the right to use.
+- This is an unofficial personal project, not affiliated with Samsung, Panasonic, OpenSubtitles or OpenAI.
+
+## Coming from v1.0.0
+
+This version is a rewrite with a different app ID, so it installs next to v1.0.0 instead of replacing it. Your `Subtitles` folder on USB works as is: use **Copy from USB**. Offsets and settings are not carried over, and text color, line spacing and outline settings are not available. You can delete the old app from the device when you no longer need it.
+
+## For developers
+
+| File | Purpose |
+|---|---|
+| `TV/player.js` | HDMI, UB420 connection, sync and subtitle display |
+| `TV/library.js` | Menus, storage, USB, online search and QR pairing |
+| `TV/lang.js` | Menu text in Korean and English |
+| `TV/local.example.js` | Example personal settings. `local.js` is ignored by Git. |
+| `worker.mjs` | Cloudflare Worker |
+| `test-tv.cjs`, `test-worker.mjs` | Mock tests that need no device or internet |
+
+Run with Node.js 22 or later. There is nothing to install.
+
+```sh
+node test-tv.cjs
+node test-worker.mjs
+```
 
 ## Feedback and Contributions
 
@@ -125,3 +268,7 @@ If you successfully run PremiereSubtitle on another Samsung TV, projector, or Pa
 Bug reports, compatibility reports, feature suggestions, and contributions are welcome.
 
 If you find this project useful, consider giving it a star!
+
+## License
+
+[MIT](LICENSE). Third-party tools and trademarks remain subject to their own terms.

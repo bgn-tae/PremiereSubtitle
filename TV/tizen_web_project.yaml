@@ -3,13 +3,13 @@ project_type: web_app
 
 # Default profile, Tizen API version
 profile: tv-samsung
-api_version: "10.0"
+api_version: "5.5"
 
 # Build type [Debug/ Release/ Test]
 build_type: Debug
 
 # Output name for application
-output_name: PremiereSubtitle
+output_name: PremiereLocal
 
 # Output path for build
 output_path: ""
@@ -27,10 +27,12 @@ trust_anchor: []
 
 # list of files in web project (.html,.css etc) and resources
 files:
-  - css/style.css
   - icon.png
   - index.html
-  - main.js
+  - lang.js
+  - library.js
+  - local.js
+  - player.js
 
 # list of files to exclude based on the matched patterns
 excludes:

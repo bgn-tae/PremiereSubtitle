@@ -209,9 +209,10 @@ Open a movie that only has English subtitles and choose **Translate English → 
 
 ### Back up and restore
 
-- **Back up:** **Back up to USB** saves SRT files to a `PremiereBackup` folder. Existing files are never overwritten.
+- **Back up:** **Back up to USB** saves your subtitles (SRT) and settings to a `PremiereBackup` folder. Existing subtitles are never overwritten.
 - **Restore:** choose the `PremiereBackup` folder in **Copy from USB**.
-- Sync offsets, subtitle style and connection settings are not included.
+- **Settings included:** sync offset, subtitle language and last position for each movie, plus the subtitle style. Restoring does not replace a style you have already changed.
+- **Not included:** the Worker connection and the UB420's IP address, so your connection code never ends up on the USB drive.
 
 ## Troubleshooting
 

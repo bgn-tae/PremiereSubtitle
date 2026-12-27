@@ -84,12 +84,14 @@ function playMenuAt(at){
 const STYLE={size:100,bottom:6,color:0,alpha:60};
 const COLORS=[['없음',null],['검정','0,0,0'],['회색','70,70,70'],['남색','12,28,72'],['초록','10,60,35'],['자주','80,14,40']];
 const LIMITS={size:[60,200,10],bottom:[0,40,2],alpha:[20,100,10]};
+function validLook(saved){
+ const result=Object.assign({},STYLE);
+ for(const k of Object.keys(LIMITS))if(saved[k]>=LIMITS[k][0]&&saved[k]<=LIMITS[k][1])result[k]=Number(saved[k]);
+ if(COLORS[saved.color])result.color=Number(saved.color);
+ return result;
+}
 let look=Object.assign({},STYLE);
-try{
- const saved=JSON.parse(get('style')||'{}');
- for(const k of Object.keys(LIMITS))if(saved[k]>=LIMITS[k][0]&&saved[k]<=LIMITS[k][1])look[k]=saved[k];
- if(COLORS[saved.color])look.color=saved.color;
-}catch(e){}
+try{look=validLook(JSON.parse(get('style')||'{}'))}catch(e){}
 function applyLook(){
  const rgb=COLORS[look.color][1],sub=el('sub').style;
  sub.fontSize=(2.6*look.size/100).toFixed(2)+'vw';sub.bottom=look.bottom+'%';
@@ -198,7 +200,7 @@ async function usbCopy(d){
 }
 function usbBackup(d){
  const again=()=>usbBackup(d);
- screen(t('USB에 백업'),t('USB의 {0} 폴더에 SRT로 저장합니다. 기존 파일은 덮어쓰지 않습니다.',BACKUP),[
+ screen(t('USB에 백업'),t('자막과 싱크 보정값, 자막 모양을 USB의 {0} 폴더에 저장합니다. 기존 자막은 덮어쓰지 않습니다.',BACKUP),[
  [t('전체 백업　·　{0}편',books.length),id=>backupBooks(books.slice(),d,id,again)]
  ].concat(books.map(b=>[b.label,id=>backupBooks([b],d,id,again)])),home);
 }
@@ -219,7 +221,45 @@ function fileStem(label){
  while(encodeURIComponent(chars.join('')).replace(/%../g,'x').length>220)chars.pop();
  return chars.join('').trim()||'subtitle';
 }
-async function backupBook(b,dir,existing){
+// Offsets and style travel in one JSON file next to the SRT files. Connection details are never included.
+const SETTINGS=/^premiere-settings-\d+\.json$/;
+const MOVIE_KEYS=['offset','lang','time'];
+async function readSettings(list){
+ let newest={saved:0,style:null,movies:{}};const found=[];
+ for(const f of list)if(f.isFile&&SETTINGS.test(f.name)){
+  try{
+   const d=await json(f);
+   if(!(d.saved>0)||!d.movies||typeof d.movies!=='object')continue;
+   found.push(f);if(d.saved>newest.saved)newest=d;
+  }catch(e){}
+ }
+ return {data:newest,found};
+}
+async function backupSettings(dir,list,stems){
+ const {data,found}=await readSettings(list);
+ // Keep entries for movies that are not on this device now, so a backup after a reinstall loses nothing.
+ const movies=Object.assign({},data.movies);
+ for(const [id,stem] of stems){
+  const m=Object.assign({},movies[stem]);
+  for(const k of MOVIE_KEYS)if(get(k+'.'+id))m[k]=get(k+'.'+id);
+  if(Object.keys(m).length)movies[stem]=m;
+ }
+ const style=get('style')?look:data.style;
+ if(found.length===1&&JSON.stringify([data.style,data.movies])===JSON.stringify([style,movies]))return;
+ const saved=Math.max(Date.now(),data.saved+1);
+ await writeText(dir,'premiere-settings-'+saved+'.json',JSON.stringify({saved,style,movies}));
+ for(const f of found)try{await call((ok,no)=>dir.deleteFile(f.fullPath,ok,no))}catch(e){}
+}
+function restoreSettings(id,m,style){
+ if(m){
+  const number=v=>v!==''&&isFinite(v);
+  if(number(m.offset)&&Math.abs(m.offset)<36000)put('offset.'+id,roundOffset(Number(m.offset)));
+  if(['DUAL','KO','EN'].includes(m.lang))put('lang.'+id,m.lang);
+  if(number(m.time)&&m.time>=0)put('time.'+id,Number(m.time));
+ }
+ if(style&&!get('style')){look=validLook(style);put('style',JSON.stringify(look));applyLook()}
+}
+async function backupBook(b,dir,existing,stems){
  const texts={};
  for(const l of ['en','ko'])if(files[b.id+'-'+l+'.json'])texts[l]=toSrt(await json(files[b.id+'-'+l+'.json']));
  const base=fileStem(b.label);
@@ -233,6 +273,7 @@ async function backupBook(b,dir,existing){
    if(!same){conflict=true;break}
   }
   if(conflict)continue;
+  stems.push([b.id,stemKey(base+(n>1?' ('+n+')':''))]);
   for(const [name,text] of missing)existing.set(stemKey(name),await writeText(dir,name,text));
   return missing.length;
  }
@@ -242,16 +283,19 @@ async function backupBooks(list,d,id,again){
  const base=await call((ok,no)=>fs().resolve(d.label,ok,no,'rw'));
  const top=await call((ok,no)=>base.listFiles(ok,no));
  const dir=top.find(f=>f.isDirectory&&f.name.toLowerCase()===BACKUP.toLowerCase())||base.createDirectory(BACKUP);
- const existing=new Map((await call((ok,no)=>dir.listFiles(ok,no))).map(f=>[stemKey(f.name),f]));
- let saved=0,same=0;const fail=[];
+ const list0=await call((ok,no)=>dir.listFiles(ok,no)),existing=new Map(list0.map(f=>[stemKey(f.name),f]));
+ let saved=0,same=0;const fail=[],stems=[];
  for(const b of list){
   if(id!==run)return;
   wait(t('백업 {0} / {1}　{2}\nUSB를 분리하지 마세요.　·　RETURN 중지',saved+same+fail.length+1,list.length,b.label),true);
-  try{if(await backupBook(b,dir,existing))saved++;else same++}
+  try{if(await backupBook(b,dir,existing,stems))saved++;else same++}
   catch(e){fail.push(b.label+' · '+(e.message||e.name||t('쓰기 오류')))}
  }
  if(id!==run)return;
- screen(t('백업 결과'),t('저장 {0}편　이미 백업됨 {1}편　실패 {2}편',saved,same,fail.length)+(fail.length?'\n'+fail[0].slice(0,120):''),[[t('메인 메뉴로'),home],[t('다른 자막 백업'),again]],home);
+ let note='';
+ if(stems.length)try{await backupSettings(dir,list0,stems)}catch(e){note='\n'+t('싱크 보정값과 자막 모양을 저장하지 못했습니다.')+' '+(e.message||e.name||'')}
+ if(id!==run)return;
+ screen(t('백업 결과'),t('저장 {0}편　이미 백업됨 {1}편　실패 {2}편',saved,same,fail.length)+(fail.length?'\n'+fail[0].slice(0,120):'')+note,[[t('메인 메뉴로'),home],[t('다른 자막 백업'),again]],home);
 }
 function stemKey(s){return fromWide(s.normalize('NFC')).trim().toLowerCase()}
 function groupSrt(list){
@@ -277,7 +321,10 @@ async function browseSrt(path,title,exit){
  let groups;
  try{
   const dir=await call((ok,no)=>fs().resolve(path,ok,no,'r'));
-  groups=groupSrt(await call((ok,no)=>dir.listFiles(ok,no)));
+  const list=await call((ok,no)=>dir.listFiles(ok,no));
+  groups=groupSrt(list);
+  const {data}=await readSettings(list),has=Object.prototype.hasOwnProperty;
+  for(const g of groups)if(!g.plain){g.style=data.style;if(has.call(data.movies,g.key))g.saved=data.movies[g.key]}
  }catch(e){
   const hint=t('USB 연결과 폴더를 확인하세요.');
   return screen(title,hint+'\n'+(e.name||t('읽기 오류')),[[t('돌아가기'),exit]],exit);
@@ -330,7 +377,7 @@ async function storeGroup(g,existing,quiet=false){
   for(const name of created){try{await remove(files[name]);delete files[name]}catch(_){}}
   throw e;
  }
- if(!existing)books.push(b);
+ if(!existing){books.push(b);try{restoreSettings(b.id,g.saved,g.style)}catch(e){}}
  if(!quiet)details(b,t(SAVED));
 }
 async function bulkImport(groups,again){

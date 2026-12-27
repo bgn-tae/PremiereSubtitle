@@ -24,7 +24,7 @@ const EN={
 'USB에 백업':'Back up to USB','백업할 자막이 없습니다.':'There is nothing to back up.','USB 자막 복사':'Copy from USB',
 'USB 최상위에 Subtitles 폴더를 만들고 SRT 파일을 넣으세요.\n예시　영화명.en.srt  +  영화명.ko.srt　또는　영화명.srt':'Create a Subtitles folder at the top of the USB drive and put SRT files in it.\nExample　Movie.en.srt  +  Movie.ko.srt　or　Movie.srt',
 '복사할 폴더를 선택하세요.':'Choose a folder to copy from.','　·　백업에서 복원':'　·　restore a backup','　·　내 자막':'　·　my subtitles',
-'USB의 {0} 폴더에 SRT로 저장합니다. 기존 파일은 덮어쓰지 않습니다.':'Saves SRT files to {0} on the USB drive. Nothing is overwritten.','전체 백업　·　{0}편':'Back up everything　·　{0}',
+'자막과 싱크 보정값, 자막 모양을 USB의 {0} 폴더에 저장합니다. 기존 자막은 덮어쓰지 않습니다.':'Saves subtitles, sync offsets and style to {0} on the USB drive. Stored subtitles are not overwritten.','싱크 보정값과 자막 모양을 저장하지 못했습니다.':'Sync offsets and style could not be saved.','전체 백업　·　{0}편':'Back up everything　·　{0}',
 'USB 백업 준비 중':'Preparing the backup','백업 {0} / {1}　{2}\nUSB를 분리하지 마세요.　·　RETURN 중지':'Backing up {0} / {1}　{2}\nDo not remove the USB drive.　·　RETURN to stop','쓰기 오류':'Write error',
 '백업 결과':'Backup finished','저장 {0}편　이미 백업됨 {1}편　실패 {2}편':'Saved {0}　Already backed up {1}　Failed {2}','다른 자막 백업':'Back up more',
 'SRT 목록을 읽고 있습니다.':'Reading the SRT list.','USB 연결과 폴더를 확인하세요.':'Check the USB drive and the folder.','읽기 오류':'Read error','돌아가기':'Back','폴더에 SRT 파일이 없습니다. 하위 폴더는 검색하지 않습니다.':'No SRT files here. Subfolders are not searched.',

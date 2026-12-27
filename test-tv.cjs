@@ -72,7 +72,7 @@ const tests={
    await write(id+'-ko.json',[{start:1,end:2,text:'가'}]);await write(id+'-info.json',{id,label})}})()`);
   const all=async()=>{await t.go('task(home)');await t.pick('USB에 백업');await t.pick('전체 백업')};
   await all();assert.match(t.msg(),/저장 2편.*실패 0편/);
-  const made=Object.keys(disk).filter(k=>k.startsWith('usb1/PremiereBackup/'));assert.equal(made.length,4);
+  const made=Object.keys(disk).filter(k=>k.startsWith('usb1/PremiereBackup/')&&k.endsWith('.srt'));assert.equal(made.length,4);
   assert.equal(disk['usb1/PremiereBackup/나의 영화.en.srt'],'1\n00:00:01,001 --> 00:00:03,500\na\nb\n\n2\n01:01:01,250 --> 01:01:02,000\nc\n');
   await all();assert.match(t.msg(),/이미 백업됨 2편/);
   disk['usb1/PremiereBackup/나의 영화.ko.srt']='changed';
@@ -84,11 +84,38 @@ const tests={
   assert.equal(r.title(),'What? 1/2: "X"');await r.pick('재생 시간');
   assert.equal(r.go('subtitlesEN[1].start'),3661.25);assert.equal(r.go('subtitlesEN[0].text'),'a\nb');
  },
+ async 'settings travel with the backup'(){
+  const disk=base(),store={'pl.token':'SECRET'.repeat(6),'pl.host':'https://h.example','pl.ip':'192.0.2.9'};let t=make(disk,store);await t.go('task(home)');
+  await t.go(`(async()=>{for(const [id,label] of [['pl-1','Q? 1'],['pl-2','B']]){for(const l of ['en','ko'])await write(id+'-'+l+'.json',[{start:1,end:2,text:l+id}]);await write(id+'-info.json',{id,label})}})()`);
+  Object.assign(store,{'pl.offset.pl-1':'-1.5','pl.lang.pl-1':'KO','pl.time.pl-1':'125','pl.offset.pl-2':'0.4'});
+  t.go("look.size=140;look.color=2;put('style',JSON.stringify(look))");
+  const all=async a=>{await a.go('task(home)');await a.pick('USB에 백업');await a.pick('전체 백업');assert.match(a.msg(),/실패 0편$/)};
+  const jsons=()=>Object.keys(disk).filter(k=>/premiere-settings-\d+\.json$/.test(k));
+  await all(t);assert.equal(jsons().length,1);const first=jsons()[0],text=disk[first];
+  for(const s of ['SECRET','h.example','192.0.2.9'])assert.ok(!text.includes(s));
+  await all(t);assert.equal(jsons()[0],first);
+  store['pl.offset.pl-2']='0.9';await all(t);assert.equal(jsons().length,1);assert.notEqual(jsons()[0],first);
+  // reinstall, restore one movie, then back up again: the other movie's entry must survive
+  for(const k of Object.keys(disk))if(k.startsWith('wgt-private/'))delete disk[k];
+  const fresh={};t=make(disk,fresh);await t.go('task(home)');await t.pick('USB 자막 복사');await t.pick('Q? 1');
+  const id=t.go("books[0].id");assert.equal(fresh['pl.offset.'+id],'-1.5');assert.equal(fresh['pl.lang.'+id],'KO');assert.equal(fresh['pl.time.'+id],'125');
+  assert.equal(t.go('look.size'),140);assert.equal(t.go("el('sub').style.fontSize"),'3.64vw');
+  await t.pick('재생 시간');assert.equal(t.go('offset'),-1.5);
+  await all(t);assert.equal(JSON.parse(disk[jsons()[0]]).movies.b.offset,'0.9');
+  // a style chosen on this device wins, and broken or hostile files are ignored
+  const mine={'pl.style':'{"size":80}'},d2={...base(),'usb1/PremiereBackup':null,'usb1/PremiereBackup/B.ko.srt':SRT('x'),
+   'usb1/PremiereBackup/premiere-settings-1.json':'{broken','usb1/PremiereBackup/premiere-settings-2.json':JSON.stringify({saved:2,style:{size:150},movies:{b:{offset:'abc',lang:'toString',time:-4}}})};
+  const u=make(d2,mine);await u.go('task(home)');await u.pick('USB 자막 복사');await u.pick('B');assert.equal(u.go('look.size'),80);
+  assert.deepEqual(Object.keys(mine).filter(k=>/offset|time|lang/.test(k)),[]);
+ },
  async 'backup failures'(){
-  const disk={...base(),full:'1'};const t=make(disk);await t.go('task(home)');
+  const disk={...base(),full:'1'},store={};const t=make(disk,store);await t.go('task(home)');
   await t.go("(async()=>{await write('pl-1-ko.json',[{start:1,end:2,text:'x'}]);await write('pl-1-info.json',{id:'pl-1',label:'A'})})()");
   await t.go('task(home)');await t.pick('USB에 백업');await t.pick('전체');
   assert.match(t.msg(),/실패 1편[\s\S]*USB full/);assert.ok(!('usb1/PremiereBackup/A.ko.srt' in disk));
+  delete disk.full;await t.go('task(home)');await t.pick('USB에 백업');await t.pick('전체');
+  disk.full='1';store['pl.offset.pl-1']='2';await t.go('task(home)');await t.pick('USB에 백업');await t.pick('전체');
+  assert.match(t.msg(),/이미 백업됨 1편　실패 0편\n싱크 보정값과 자막 모양을 저장하지 못했습니다/);const kept=Object.keys(disk).filter(k=>k.includes('premiere-settings'));assert.equal(kept.length,1);assert.deepEqual(JSON.parse(disk[kept[0]]).movies,{});
   const n=make(disk,{},false);await n.go('task(home)');await n.pick('USB에 백업');assert.equal(n.title(),'USB 연결 확인');
  },
  async 'playback menu'(){

@@ -114,9 +114,28 @@ window.PL_LOCAL={relay:'https://your-worker.your-account.workers.dev',playerIp:'
 
 > [!WARNING]
 > **Run Project는 기존 앱을 삭제하고 새로 설치합니다.** 다시 설치하면 저장한 자막, 싱크 보정값, 자막 모양, 연결 설정이 사라질 수 있습니다.
-> 업데이트하기 전에 앱에서 **USB에 백업**을 하고, 설치한 뒤 **USB 자막 복사**로 복원하세요. 휴대폰 연결도 다시 해야 합니다.
+> 처음 설치할 때만 쓰세요. 업데이트는 아래 [자막을 지키면서 업데이트하기](#자막을-지키면서-업데이트하기)를 따라 하세요.
 
 기기에 **메인 메뉴**가 나타나면 성공입니다. 여기까지만 해도 USB 자막은 바로 쓸 수 있습니다.
+
+### 자막을 지키면서 업데이트하기
+
+1. 만약을 위해 앱에서 **USB에 백업**을 합니다.
+2. VS Code에서 `TV` 폴더를 열고 **터미널 → 새 터미널**을 누릅니다. (Windows PowerShell 기준)
+3. `기기IP`를 프로젝터/TV의 IP 주소로 바꿔 실행합니다.
+
+```powershell
+$tools = "$env:USERPROFILE\.tizen-extension-platform\server\sdktools\data\tools"
+$device = "기기IP:26101"
+
+& "$tools\tizen-core\tz.exe" build -w "$PWD" -b Debug
+& "$tools\tizen-core\tz.exe" pack -w "$PWD"
+& "$tools\sdb.exe" connect $device
+& "$tools\sdb.exe" -s $device push "Debug\TV.wgt" /home/owner/share/tmp/sdk_tools/
+& "$tools\sdb.exe" -s $device shell 0 vd_appinstall PrSubLib55.TV /home/owner/share/tmp/sdk_tools/TV.wgt
+```
+
+`install completed`가 나오면 앱을 완전히 종료했다가 다시 엽니다. 테스트한 프로젝터에서는 저장한 자막이 그대로 유지됐습니다. 처음 설치할 때와 같은 인증서로 서명해야 합니다.
 
 ## 3단계. 온라인 기능 연결하기 (선택)
 
@@ -145,7 +164,7 @@ window.PL_LOCAL={relay:'https://your-worker.your-account.workers.dev',playerIp:'
 
 **확인:** 브라우저에서 `https://내-Worker-주소/pair`를 열었을 때 "Premiere Subtitle 연결"이라는 제목이 보이면 코드가 제대로 올라간 것입니다.
 
-6. `TV/local.js`의 `relay`에 Worker 주소를 넣고, 2단계의 **설치하기**를 한 번 더 합니다.
+6. `TV/local.js`의 `relay`에 Worker 주소를 넣고, [자막을 지키면서 업데이트하기](#자막을-지키면서-업데이트하기)의 방법으로 다시 설치합니다.
 
 ### 휴대폰으로 연결하기
 

@@ -120,9 +120,28 @@ Press `Ctrl+Shift+P` and run the Tizen extension's **Build Project**, then **Run
 
 > [!WARNING]
 > **Run Project deletes the existing app and installs it again.** Stored subtitles, sync offsets, subtitle style and connection settings can be lost.
-> Before updating, use **Back up to USB** in the app, then restore with **Copy from USB**. You also need to connect your phone again.
+> Use it for the first installation only. To update, follow [Update without losing your data](#update-without-losing-your-data).
 
 If the **Main menu** appears, it worked. USB subtitles are ready to use at this point.
+
+### Update without losing your data
+
+1. Use **Back up to USB** in the app, just in case.
+2. In VS Code, open the `TV` folder and choose **Terminal → New Terminal** (PowerShell on Windows).
+3. Replace `DEVICE_IP` with your projector/TV's IP address and run:
+
+```powershell
+$tools = "$env:USERPROFILE\.tizen-extension-platform\server\sdktools\data\tools"
+$device = "DEVICE_IP:26101"
+
+& "$tools\tizen-core\tz.exe" build -w "$PWD" -b Debug
+& "$tools\tizen-core\tz.exe" pack -w "$PWD"
+& "$tools\sdb.exe" connect $device
+& "$tools\sdb.exe" -s $device push "Debug\TV.wgt" /home/owner/share/tmp/sdk_tools/
+& "$tools\sdb.exe" -s $device shell 0 vd_appinstall PrSubLib55.TV /home/owner/share/tmp/sdk_tools/TV.wgt
+```
+
+If you see `install completed`, exit the app and open it again. This kept stored subtitles on the tested projector. Sign with the same certificate as before.
 
 ## Step 3. Connect online features (optional)
 
@@ -151,7 +170,7 @@ You can generate a `TV_TOKEN` in PowerShell with the command below. Cloudflare w
 
 **Check:** open `https://your-worker-address/pair` in a browser. If you see "Connect Premiere Subtitle", the code is deployed.
 
-6. Put the Worker address in `relay` in `TV/local.js` and repeat **Install** from step 2.
+6. Put the Worker address in `relay` in `TV/local.js` and install again as described in [Update without losing your data](#update-without-losing-your-data).
 
 ### Connect with your phone
 
